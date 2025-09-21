@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Math Animated Digital Calculator</title>
+  <style>
+    :root {
+      font-family: "Poppins", sans-serif;
+    }
+    body {
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: linear-gradient(135deg, #ff6a00, #ee0979, #2196f3, #23d5ab);
+      background-size: 400% 400%;
+      animation: gradientBG 12s ease infinite;
+    }
+    @keyframes gradientBG {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .calc {
+      position: relative;
+      z-index: 2;
+      width: 360px;
+      max-width: 95vw;
+      background: rgba(0, 0, 0, 0.85);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.6);
+      backdrop-filter: blur(12px);
+    }
+    .display {
+      background: #000;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 15px;
+      min-height: 80px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .prev {
+      font-family: "Digital-7", monospace;
+      color: #66ff66;
+      font-size: 18px;
+      text-align: right;
+      min-height: 20px;
+    }
+    .curr {
+      font-family: "Digital-7", monospace;
+      font-size: 42px;
+      text-align: right;
+      color: #39ff14;
+      text-shadow: 0 0 8px #39ff14;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    button {
+      padding: 18px;
+      border-radius: 14px;
+      border: none;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.2s ease;
+      color: #fff;
+    }
+    button:active { transform: translateY(2px); box-shadow: none; }
+    .num { background: linear-gradient(135deg, #42a5f5, #478ed1); }
+    .op { background: linear-gradient(135deg, #ff7043, #f44336); }
+    .equal { background: linear-gradient(135deg, #66bb6a, #43a047); grid-column: span 2; }
+    .clear { background: linear-gradient(135deg, #ec407a, #d81b60); }
+    .extra { background: linear-gradient(135deg, #ab47bc, #8e24aa); }
+
+    /* Import digital font */
+    @font-face {
+      font-family: "Digital-7";
+      src: url("https://fonts.cdnfonts.com/s/29102/digital-7.woff") format("woff");
+    }
+
+    /* Floating math symbols */
+    .math-symbol {
+      position: absolute;
+      font-size: 26px;
+      font-weight: bold;
+      color: rgba(255,255,255,0.7);
+      animation: float 8s linear infinite;
+      user-select: none;
+      z-index: 1;
+    }
+    @keyframes float {
+      0% { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+      20% { opacity: 1; }
+      100% { transform: translateY(-20vh) rotate(360deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Floating math animations -->
+  <div class="math-symbol" style="left:5%; animation-delay:0s;">√x</div>
+  <div class="math-symbol" style="left:10%; animation-delay:2s;">∑</div>
+  <div class="math-symbol" style="left:15%; animation-delay:4s;">π</div>
+  <div class="math-symbol" style="left:85%; animation-delay:1s;">∞</div>
+  <div class="math-symbol" style="left:90%; animation-delay:3s;">dx/dy</div>
+  <div class="math-symbol" style="left:95%; animation-delay:5s;">∫</div>
+
+  <!-- Calculator -->
+  <div class="calc">
+    <div class="display">
+      <div class="prev" id="previous"></div>
+      <div class="curr" id="current">0</div>
+    </div>
+    <div class="grid" id="buttons">
+      <button class="clear" data-action="all-clear">AC</button>
+      <button class="extra" data-action="back">←</button>
+      <button class="extra" data-value="%">%</button>
+      <button class="op" data-value="/">÷</button>
+
+      <button class="num" data-value="7">7</button>
+      <button class="num" data-value="8">8</button>
+      <button class="num" data-value="9">9</button>
+      <button class="op" data-value="*">×</button>
+
+      <button class="num" data-value="4">4</button>
+      <button class="num" data-value="5">5</button>
+      <button class="num" data-value="6">6</button>
+      <button class="op" data-value="-">−</button>
+
+      <button class="num" data-value="1">1</button>
+      <button class="num" data-value="2">2</button>
+      <button class="num" data-value="3">3</button>
+      <button class="op" data-value="+">+</button>
+
+      <button class="num" data-value="0">0</button>
+      <button class="num" data-value=".">.</button>
+      <button class="equal" data-action="equals">=</button>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const prevEl = document.getElementById('previous');
+      const currEl = document.getElementById('current');
+      const btns = document.getElementById('buttons');
+      let prev = '';
+      let curr = '0';
+      let overwrite = true;
+
+      function updateDisplay(){
+        currEl.textContent = curr;
+        prevEl.textContent = prev;
+      }
+      function appendNumber(n){
+        if (overwrite) {
+          curr = (n === '.') ? '0.' : n;
+          overwrite = false;
+        } else {
+          if (n === '.' && curr.includes('.')) return;
+          curr = (curr === '0' && n !== '.') ? n : curr + n;
+        }
+      }
+      function chooseOperator(op){
+        if (prev && !overwrite){ compute(); }
+        prev = curr + ' ' + op;
+        overwrite = true;
+      }
+      function allClear(){ prev=''; curr='0'; overwrite=true; }
+      function backspace(){
+        if (overwrite || curr.length === 1){ curr='0'; overwrite=true; }
+        else { curr = curr.slice(0,-1); }
+      }
+      function compute(){
+        if (!prev) return;
+        const operator = prev.trim().slice(-1);
+        const a = parseFloat(prev.slice(0,-2));
+        const b = parseFloat(curr);
+        if (isNaN(a) || isNaN(b)) return;
+        let result;
+        switch(operator){
+          case '+': result = a+b; break;
+          case '-': result = a-b; break;
+          case '*': result = a*b; break;
+          case '/': result = b===0 ? "Err" : a/b; break;
+        }
+        curr = String(result);
+        prev = '';
+        overwrite = true;
+      }
+      function applyPercent(){ curr = String(parseFloat(curr)/100); }
+      btns.addEventListener('click', e => {
+        const btn = e.target.closest('button'); if(!btn) return;
+        const val = btn.getAttribute('data-value');
+        const act = btn.getAttribute('data-action');
+        if (act==='all-clear'){ allClear(); }
+        else if (act==='back'){ backspace(); }
+        else if (act==='equals'){ compute(); }
+        else if (val==='%'){ applyPercent(); }
+        else if (['+','-','*','/'].includes(val)){ chooseOperator(val); }
+        else { appendNumber(val); }
+        updateDisplay();
+      });
+      window.addEventListener('keydown', e=>{
+        if ((e.key>='0'&&e.key<='9')||e.key==='.'){ appendNumber(e.key); }
+        else if(['+','-','*','/'].includes(e.key)){ chooseOperator(e.key); }
+        else if(e.key==='Enter'||e.key==='='){ compute(); }
+        else if(e.key==='Backspace'){ backspace(); }
+        else if(e.key==='Escape'){ allClear(); }
+        else if(e.key==='%'){ applyPercent(); }
+        updateDisplay();
+      });
+      updateDisplay();
+    })();
+  </script>
+</body>
+</html>
